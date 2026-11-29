@@ -1,321 +1,717 @@
-<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>日历与天气</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  html { font-size: 16px; }
+  body {
+    background: #fff;
+    color: #000;
+    font-family: Arial, "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 1rem;
+    line-height: 1.4;
+    padding: 2% 3%;
+    -webkit-text-size-adjust: 100%;
+  }
+  .wrap { width: 100%; max-width: 1080px; margin: 0 auto; }
+  .card { border: 1px solid #000; padding: 0.75rem; margin-bottom: 0.75rem; overflow: hidden; }
+  .overflow { overflow: hidden; }
 
-<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en">
-    <head>
-        <title>全文RSS</title>
-        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
-        <style type="text/css">
-            /*<![CDATA[*/
-            body {
-                background-color: #fff;
-                color: #000;
-                font-size: 0.9em;
-                font-family: sans-serif,helvetica;
-                margin: 0;
-                padding: 0;
-            }
-            :link {
-                color: #c00;
-            }
-            :visited {
-                color: #c00;
-            }
-            a:hover {
-                color: #f50;
-            }
-            h1 {
-                text-align: center;
-                margin: 0;
-                padding: 0.6em 2em 0.4em;
-                background-color: #294172;
-                color: #fff;
-                font-weight: normal;
-                font-size: 1.75em;
-                border-bottom: 2px solid #000;
-            }
-            h1 strong {
-                font-weight: bold;
-                font-size: 1.5em;
-            }
-            h2 {
-                text-align: center;
-                background-color: #3C6EB4;
-                font-size: 1.1em;
-                font-weight: bold;
-                color: #fff;
-                margin: 0;
-                padding: 0.5em;
-                border-bottom: 2px solid #294172;
-            }
-            hr {
-                display: none;
-            }
-            .content {
-                padding: 1em 5em;
-            }
-            .alert {
-                border: 2px solid #000;
-            }
+  .topRow { overflow: hidden; }
+  .topDate { float: left; width: 60%; }
+  .topWeather { float: right; width: 38%; }
+  .dateTimeRow { display: table; width: 100%; }
+  .dtLeft { display: table-cell; vertical-align: middle; }
+  .dtRight { display: table-cell; vertical-align: middle; text-align: right; white-space: nowrap; }
+  .dateBig { font-size: 1.8rem; font-weight: bold; line-height: 1.2; white-space: nowrap; }
+  .weekdayLine { font-size: 1.26rem; margin-top: 0.1rem; }
+  .clockTime { font-size: 2.4rem; font-weight: bold; line-height: 1.2; }
+  .lunarBlock { margin-top: 0.55rem; border-top: 1px solid #000; padding-top: 0.5rem; }
+  .lunarLine { font-size: 1.5rem; font-weight: bold; }
+  .lunarYear { font-size: 1.05rem; margin-top: 0.2rem; }
 
-            img {
-                border: 2px solid #fff;
-                padding: 2px;
-                margin: 2px;
-            }
-            a:hover img {
-                border: 2px solid #294172;
-            }
-            .logos {
-                margin: 1em;
-                text-align: center;
-            }
-            /*]]>*/
-        </style>
-    </head>
+  .location { font-size: 1.35rem; font-weight: bold; }
+  .badge { float: right; border: 1px solid #000; padding: 1px 0.5rem; font-size: 1.05rem; }
+  .tempLine { margin-top: 0.4rem; }
+  .temp { font-size: 2.8rem; font-weight: bold; line-height: 1; }
+  .feels { font-size: 1.05rem; margin-left: 0.4rem; }
+  .meta { margin-top: 0.5rem; font-size: 0.975rem; }
+  .meta span { display: inline-block; margin-right: 0.75rem; }
+  .error { font-size: 0.9rem; margin-top: 0.4rem; }
 
-    <body>
-        <h1>中文热门RSS全文解析</h1>
+  .forecastCard { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+  .cardTitle { font-size: 1.275rem; font-weight: bold; border-bottom: 1px solid #000; padding-bottom: 0.3rem; margin-bottom: 0.5rem; }
+  .legend { float: right; font-size: 0.9rem; font-weight: normal; }
+  .forecast { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .forecast th, .forecast td { border: none; padding: 0.2rem 0.1rem; text-align: center; font-size: 1.08rem; vertical-align: top; }
+  .forecast th { font-weight: bold; font-size: 1.17rem; border-bottom: 1px solid #000; }
+  .forecast .fDate { font-size: 0.99rem; }
+  .forecast .fTemp { font-size: 1.17rem; font-weight: bold; margin-top: 0.1rem; }
+  .forecast .fTemp span { font-weight: normal; }
 
-        <div class="content">
-            <div class="alert">
-                <h2>澎湃新闻</h2>
-                <div class="content">
-                    <p>
-                        <a href="./RSS_PengpaiNews.xml">澎湃新闻</a> |
-                        <a href="https://www.thepaper.cn/list_25600">快看</a>
-                    </p>
-                    <p>
-                        <a href="./RSS_PengpaiComments.xml">澎湃评论</a> |
-                        <a href="https://www.thepaper.cn/list_25635">美数课</a>,
-                        <a href="https://www.thepaper.cn/list_25427">澎湃人物</a>
-                    </p>
-                    <p>
-                        <a href="./RSS_PengpaiUserArticles.xml">澎湃号</a> |
-                        <a href="https://www.thepaper.cn/user_5065100">网易数读</a>,
-                        <a href="https://www.thepaper.cn/user_4336968">小大夫漫画</a>,
-                        <a href="https://www.thepaper.cn/user_3444367">混知</a>,
-                        <a href="https://www.thepaper.cn/user_4852465">Wind资讯</a>,
-                        <a href="https://www.thepaper.cn/user_5070247">华尔街见闻</a>,
-                        <a href="https://www.thepaper.cn/user_3641546">色影无忌她影像</a>,
-                        <a href="https://www.thepaper.cn/user_3454103">地球知识局</a>
-                    </p>
-                    <p>
-                        <a href="./RSS_PengpaiGovPub.xml">澎湃政务</a> |
-                        <a href="https://www.thepaper.cn/gov_28314">无锡发布</a>,
-                        <a href="https://www.thepaper.cn/gov_85694">浙江交警</a>,
-                        <a href="https://www.thepaper.cn/gov_88428">杭州发布</a>,
-                        <a href="https://www.thepaper.cn/gov_27970">浙江大学</a>
-                    </p>
-                    <p>
-                        <a href="./RSS_PengpaiUserArticlesForKindle.xml">澎湃号Kindle阅读合集</a> |
-                        <a href="https://www.thepaper.cn/user_4556608">团长说心理</a>,
-                        <a href="https://www.thepaper.cn/user_5126969">远川研究所</a>
-                    </p>
-                </div>
-            </div>
-            <div class="alert">
-                <h2>技术</h2>
-                <div class="content">
-                    <p><a href="./RSS_IfanrNews.xml">爱范儿-早报</a></p>
-                    <p><a href="./RSS_appinns.xml">小众软件</a></p>
-                </div>
-            </div>
-            <div class="alert">
-                <h2>喷嚏图卦</h2>
-                <div class="content">
-                    <p><a href="./RSS_PentiNews.xml">喷嚏图卦</a></p>
-                </div>
-            </div>
-            <div class="alert">
-                <h2>都市快报-杭州新闻</h2>
-                <div class="content">
-                    <p><a href="./RSS_DskbNews.xml">都市快报-杭州新闻</a>---<a href="http://mdaily.hangzhou.com.cn/dskb/index.html">原链接</a></p>
-                </div>
-            </div>
-            <div class="alert">
-                <h2>新冠疫情信息</h2>
-                <div class="content">
-                    <p><a href="./RSS_YiqingNews.xml">新冠疫情信息</a>---<a href="http://www.gov.cn/fuwu/fwtj.htm">原链接</a></p>
-                </div>
-            </div>
-            <div class="alert">
-                <h2>Feedx 中转</h2>
-                <div class="content">
-                    <p><a href="./RSS_idaily.xml">每日环球视野</a></p>
-                    <p><a href="./RSS_Investing.xml">Investing.com</a></p>
-                    <p><a href="./RSS_zaobao.xml">联合早报</a></p>
-                    <p><a href="./RSS_shiwen.xml">每日古诗文</a></p>
-                </div>
-            </div>
-            <div class="alert">
-                <h2>微信公众号</h2>
-                <div class="content">
-                    <p>
-                        <a href="./RSS_WechatUserArticles.xml">微信公众号</a> |                        |
-                        <a href="https://api.feeddd.org/feeds/6131b5301269c358aa0dec42">包邮区</a>,
-                        <a href="https://api.feeddd.org/feeds/6131e1421269c358aa0e1b6b">兽楼处</a>,
-                        <a href="https://api.feeddd.org/feeds/62014453dca58a380c59c4be">西西弗评论</a>,
-                        <a href="https://api.feeddd.org/feeds/61285e90221f954f5e11175f">天机奇谈 </a>,
-                        <a href="https://api.feeddd.org/feeds/6131e1421269c358aa0e1cad">铁头功社</a>,
-                        <a href="https://api.feeddd.org/feeds/6131b9e01269c358aa0df19e">饭桶戴老板</a>
-                        <a href="https://api.feeddd.org/feeds/6131e1401269c358aa0e186f">卢克文工作室</a>
-                        <a href="https://api.feeddd.org/feeds/61d2cfe4dca58a380c3a9a8f">远川科技评论</a>
-                        <a href="https://api.feeddd.org/feeds/616102e99b888e41f5cb64fb">远川研究所</a>
-                    </p>
-                </div>
-                <div class="content">
-                    <p>
-                        <a href="./RSS_wechatManualPush.xml">微信公众号外网推送</a>
-                    </p>
-                </div>
-                <div class="content">
-                    <p>
-                        <a href="./wechatRss.xml">微信公众号内网推送</a>
-                    </p>
-                </div>
-            </div>
-            <div class="alert">
-                <h2>观察者网</h2>
-                <div class="content">
-                    <p>
-                        <a href="./RSS_GuanChaUserArticles.xml">观察者网专栏</a>|
-                        <a href="https://user.guancha.cn/user/personal-homepage?uid=794520">西西弗评论</a>
-                    </p>
-                    <p>
-                        <a href="./RSS_GuanChaZhuanLanArticles.xml">观察者网名人专栏</a>|
-                        <a href="https://www.guancha.cn/ZhengYongNian">郑永年</a>,
-                        <a href="https://www.guancha.cn/PaulKrugman">保罗·克鲁格曼</a>,
-                        <a href="https://www.guancha.cn/FuLangXiSi-FuShan">弗朗西斯·福山</a>,
-                        <a href="https://www.guancha.cn/WenTieJun">温铁军</a>,
-                        <a href="https://www.guancha.cn/XiJinPing">习近平</a>,
-                    </p>
-                    <p>
-                        <a href="./RSS_GuanchaNews.xml">观察者网 (停更)</a>|
-                        <a href="https://m.guancha.cn/">原链接</a>
-                    </p>
-                </div>
-            </div>
-            <div class="alert">
-                <h2>华尔街见闻</h2>
-                <div class="content">
-                    <p>
-                        <a href="./RSS_WallStreetCnFmRadio.xml">华尔街见闻早餐FM</a>|
-                        <a href="https://rsshub.app/wallstreetcn/news/global">华尔街见闻</a>
-                    </p>
-                </div>
-            </div>
-            <div class="alert">
-                <h2>网易</h2>
-                <div class="content">
-                    <p>
-                        <a href="./RSS_NeteaseUser.xml">网易订阅 (停更)</a>|
-                        <a href="https://www.163.com/dy/media/T1604148115540.html">EarlETF</a>
-                    </p>
-                </div>
-            </div>
-            <div class="alert">
-                <h2>微历史</h2>
-                <div class="content">
-                    <p>
-                        <a href="./RSS_MicroHistory.xml">微历史 (停更)</a>|
-                        <a href="https://botanwang.com/taxonomy/term/11792">原链接</a>
-                    </p>
-                </div>
-            </div>
-            <div class="alert">
-                <h2>新闻联播</h2>
-                <div class="content">
-                    <p>
-                        <a href="./RSS_CctvNews.xml">新闻联播 (停更)</a>|
-                        <a href="https://cn.govopendata.com/xinwenlianbo/">原链接</a>
-                    </p>
-                </div>
-            </div>
-            <div class="alert">
-                <h2>草榴新闻</h2>
-                <div class="content">
-                    <p>
-                        <a href="./RSS_ClTech.xml">草榴新闻 (停更)</a>|
-                        <a href="https://totototot.asuscomm.com/j/static/caoliu/TechNews.html">原链接</a>
-                    </p>
-                </div>
-            </div>
-            <div class="alert">
-                <h2>路透中文网</h2>
-                <div class="content">
-                    <p>
-                        <a href="./RSS_CNTopGenNews.xml">时事要闻 (停更)</a>|
-                        <a href="http://cn.reuters.com/rssFeed/CNTopGenNews/">原链接</a>
-                    </p>
-                    <p>
-                        <a href="./RSS_CNAnalysesNews.xml">深度分析 (停更)</a>|
-                        <a href="http://cn.reuters.com/rssFeed/CNAnalysesNews/">原链接</a>
-                    </p>
-                </div>
-            </div>
-            <div class="alert">
-                <h2>金融时报FT</h2>
-                <div class="content">
-                    <p>
-                        <a href="./RSS_hotstoryby7day.xml">一周十大热门文章 (停更)</a>|
-                        <a href="http://www.ftchinese.com/rss/hotstoryby7day">原链接</a>
-                    </p>
-                    <p>
-                        <a href="./RSS_FtFocusNews.xml">今日焦点 (停更)</a>|
-                        <a href="http://www.ftchinese.com/rss/news">原链接</a>
-                    </p>
-                </div>
-            </div>
-            <div class="alert">
-                <h2>BBC China News</h2>
-                <div class="content">
-                    <p>
-                        <a href="./RSS_BbcChinaNews.xml">BBC中国新闻 (停更)</a>|
-                        <a href="http://feeds.bbci.co.uk/news/world/asia/china/rss.xml">原链接</a>
-                    </p>
-                </div>
-            </div>
-            <div class="alert">
-                <h2>纽约时报中文网</h2>
-                <div class="content">
-                    <p>
-                        <a href="./RSS_NytIntNews.xml">国际纵览 (停更)</a>|
-                        <a href="https://cn.nytimes.com/rss/">原链接</a>
-                    </p>
-                </div>
-            </div>
-            <div class="alert">
-                <h2>联合早报</h2>
-                <div class="content">
-                    <p>
-                        <a href="./RSS_zaobao.xml">联合早报精选 (停更)</a>|
-                        <a href="https://www.zaobao.com/">原链接</a>
-                    </p>
-                    <p>
-                        <a href="./RSS_ZaobaoChinaFocus.xml">联合早报-中国聚焦</a>|
-                        <a href="https://www.haozaobao.com/plus/list.php?tid=17">原链接</a>
-                    </p>
-                    <p>
-                        <a href="./RSS_ZaobaoComments.xml">联合早报-观点评论</a>|
-                        <a href="https://www.haozaobao.com/plus/list.php?tid=4">原链接</a>
-                    </p>
-                </div>
-            </div>
+  .newsList { font-size: 1.275rem; }
+  .newsItem { padding: 0.35rem 0; border-bottom: 1px solid #999; }
+  .newsItem:last-child { border-bottom: none; }
+  .newsTime { font-weight: bold; margin-right: 0.4rem; }
+  .status { font-size: 0.75rem; margin-top: 0.4rem; }
+
+  .footer { font-size: 0.75rem; border-top: 1px solid #000; padding-top: 0.5rem; }
+  .footer a { color: #000; margin-right: 0.75rem; }
+
+  .settings { border: 1px solid #000; padding: 0.625rem; margin-top: 0.625rem; font-size: 0.875rem; }
+  .settings label { display: block; margin-bottom: 0.375rem; }
+  .settings input[type="text"] { width: 8rem; padding: 3px; border: 1px solid #000; background: #fff; color: #000; }
+  .settings input[type="button"] { padding: 0.25rem 0.75rem; border: 1px solid #000; background: #fff; color: #000; }
+  .hint { font-size: 0.75rem; margin-top: 0.375rem; }
+
+  @media (max-width: 520px) {
+    .topDate, .topWeather { float: none; width: auto; }
+  }
+  @media (min-width: 640px) { html { font-size: 17px; } }
+  @media (min-width: 820px) { html { font-size: 18px; } }
+  @media (min-width: 1024px) { html { font-size: 20px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topRow">
+    <div class="card topDate">
+      <div class="dateTimeRow">
+        <div class="dtLeft">
+          <div id="datePart" class="dateBig">正在读取时间…</div>
+          <div id="weekdayPart" class="weekdayLine"></div>
         </div>
-        <div class="content">
-            <div class="alert">
-                <h2>Userscript</h2>
-                <div class="content">
-                    <p><a href="../scripts/clLinkTransfer.user.js">cl link transfer</a></p>
-                    <p><a href="../scripts/imageHider.user.js">Image Hider</a></p>
-                    <p><a href="../scripts/filterTorrents.user.js">Filter torrents</a></p>
-                    <p><a href="../scripts/mrSelfChecking.user.js">MR self checking</a></p>
-                    <p><a href="../scripts/myKeZhuanZhai.user.js">KeZhuanZhaiFilter</a></p>
-                    <p><a href="../scripts/Torrent.Link.Regularaty.user.js">Torrent Link Regularaty</a></p>
-                    <p><a href="../scripts/sehuatangHighlightMarker.user.js">Sehuatang Highlight Wish List</a></p>
-                    <p><a href="../scripts/挂课.user.js">挂课</a></p>
-                </div>
-            </div>
+        <div class="dtRight">
+          <span id="clockTime" class="clockTime">--:--</span>
         </div>
-    </body>
+      </div>
+      <div class="lunarBlock">
+        <div id="lunarLine" class="lunarLine">--</div>
+        <div id="lunarYear" class="lunarYear">--</div>
+      </div>
+    </div>
+
+    <div class="card topWeather">
+      <div class="overflow">
+        <span id="location" class="location">正在定位…</span>
+        <span id="weatherText" class="badge">--</span>
+      </div>
+      <div class="tempLine">
+        <span id="temp" class="temp">--</span>
+        <span id="feels" class="feels">体感 --</span>
+      </div>
+      <div class="meta">
+        <span id="humidity">湿度 --</span>
+        <span id="wind">风速 --</span>
+        <span id="updated">更新 --</span>
+      </div>
+      <div id="weatherError" class="error"></div>
+    </div>
+  </div>
+
+  <div class="card forecastCard">
+    <div class="cardTitle">5 天天气预报</div>
+    <table id="forecastTable" class="forecast"></table>
+  </div>
+
+  <div class="card">
+    <div class="cardTitle">新浪财经 7×24 资讯 <span id="newsUpdated" class="legend"></span></div>
+    <div id="newsList" class="newsList"></div>
+    <div id="newsStatus" class="status"></div>
+  </div>
+
+  <div class="footer">
+    <a href="javascript:void(0)" id="settingsLink">位置设置</a>
+    <span>数据：Open-Meteo / 新浪财经</span>
+    <div id="status" class="status"></div>
+  </div>
+
+  <div id="settings" class="settings" style="display:none;">
+    <label>纬度：<input id="latInput" type="text" value=""></label>
+    <label>经度：<input id="lonInput" type="text" value=""></label>
+    <label>名称：<input id="nameInput" type="text" value=""></label>
+    <input id="saveBtn" type="button" value="保存并刷新">
+    <div class="hint">Kindle 内置浏览器通常无法使用 GPS，可在此手动填写经纬度。</div>
+  </div>
+</div>
+
+<script>
+/*
+  如 Kindle 无法联网定位，可在这里填固定经纬度；留空则自动尝试定位。
+  也可以在页面底部点“位置设置”临时填写。
+*/
+var CONFIG = {
+  latitude: null,
+  longitude: null,
+  locationName: ''
+};
+
+var MINUTE = 60 * 1000;
+var STORE_KEY = 'kindlePortalLocation';
+var NEWS_URL = 'https://zhibo.sina.com.cn/api/zhibo/feed?page=1&page_size=20&zhibo_id=152&tag_id=0&dire=f&dpc=1';
+var WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
+var state = {
+  lat: null,
+  lon: null,
+  name: '正在定位…',
+  pending: false,
+  weatherBusy: false
+};
+
+var LUNAR_INFO = [
+  0x04bd8,0x04ae0,0x0a570,0x054d5,0x0d260,0x0d950,0x16554,0x056a0,0x09ad0,0x055d2,
+  0x04ae0,0x0a5b6,0x0a4d0,0x0d250,0x1d255,0x0b540,0x0d6a0,0x0ada2,0x095b0,0x14977,
+  0x04970,0x0a4b0,0x0b4b5,0x06a50,0x06d40,0x1ab54,0x02b60,0x09570,0x052f2,0x04970,
+  0x06566,0x0d4a0,0x0ea50,0x06e95,0x05ad0,0x02b60,0x186e3,0x092e0,0x1c8d7,0x0c950,
+  0x0d4a0,0x1d8a6,0x0b550,0x056a0,0x1a5b4,0x025d0,0x092d0,0x0d2b2,0x0a950,0x0b557,
+  0x06ca0,0x0b550,0x15355,0x04da0,0x0a5b0,0x14573,0x052b0,0x0a9a8,0x0e950,0x06aa0,
+  0x0aea6,0x0ab50,0x04b60,0x0aae4,0x0a570,0x05260,0x0f263,0x0d950,0x05b57,0x056a0,
+  0x096d0,0x04dd5,0x04ad0,0x0a4d0,0x0d4d4,0x0d250,0x0d558,0x0b540,0x0b5a0,0x195a6,
+  0x095b0,0x049b0,0x0a974,0x0a4b0,0x0b27a,0x06a50,0x06d40,0x0af46,0x0ab60,0x09570,
+  0x04af5,0x04970,0x064b0,0x074a3,0x0ea50,0x06b58,0x055c0,0x0ab60,0x096d5,0x092e0,
+  0x0c960,0x0d954,0x0d4a0,0x0da50,0x07552,0x056a0,0x0abb7,0x025d0,0x092d0,0x0cab5,
+  0x0a950,0x0b4a0,0x0baa4,0x0ad50,0x055d9,0x04ba0,0x0a5b0,0x15176,0x052b0,0x0a930,
+  0x07954,0x06aa0,0x0ad50,0x05b52,0x04b60,0x0a6e6,0x0a4e0,0x0d260,0x0ea65,0x0d530,
+  0x05aa0,0x076a3,0x096d0,0x04bd7,0x04ad0,0x0a4d0,0x1d0b6,0x0d250,0x0d520,0x0dd45,
+  0x0b5a0,0x056d0,0x055b2,0x049b0,0x0a577,0x0a4b0,0x0aa50,0x1b255,0x06d20,0x0ada0,
+  0x14b63,0x09370,0x049f8,0x04970,0x064b0,0x168a6,0x0ea50,0x06b20,0x1a6c4,0x0aae0,
+  0x0a2e0,0x0d2e3,0x0c960,0x0d557,0x0d4a0,0x0da50,0x05d55,0x056a0,0x0a6d0,0x055d4,
+  0x052d0,0x0a9b8,0x0a950,0x0b4a0,0x0b6a6,0x0ad50,0x055a0,0x0aba4,0x0a5b0,0x052b0,
+  0x0b273,0x06930,0x07337,0x06aa0,0x0ad50,0x14b55,0x04b60,0x0a570,0x054e4,0x0d160,
+  0x0e968,0x0d520,0x0daa0,0x16aa6,0x056d0,0x04ae0,0x0a9d4,0x0a2d0,0x0d150,0x0f252,
+  0x0d520
+];
+
+var CN_NUM = ['零','一','二','三','四','五','六','七','八','九','十'];
+var GAN = ['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'];
+var ZHI = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
+var ANIMALS = ['鼠','牛','虎','兔','龙','蛇','马','羊','猴','鸡','狗','猪'];
+
+function leapMonth(y) {
+  return LUNAR_INFO[y - 1900] & 0xf;
+}
+
+function leapDays(y) {
+  if (!leapMonth(y)) return 0;
+  return ((LUNAR_INFO[y - 1900] & 0x10000) ? 30 : 29);
+}
+
+function monthDays(y, m) {
+  return ((LUNAR_INFO[y - 1900] & (0x10000 >> m)) ? 30 : 29);
+}
+
+function lunarYearDays(y) {
+  var sum = 348;
+  for (var i = 0x8000; i > 0x8; i >>= 1) {
+    if (LUNAR_INFO[y - 1900] & i) sum++;
+  }
+  return sum + leapDays(y);
+}
+
+function solarToLunar(y, m, d) {
+  var offset = Math.floor((Date.UTC(y, m - 1, d) - Date.UTC(1900, 0, 31)) / 86400000);
+  var temp = 0;
+  var i;
+  var year;
+  var leap;
+  var isLeap = false;
+
+  for (i = 1900; i < 2101 && offset > 0; i++) {
+    temp = lunarYearDays(i);
+    offset -= temp;
+  }
+  if (offset < 0) {
+    offset += temp;
+    i--;
+  }
+  year = i;
+  leap = leapMonth(year);
+
+  for (i = 1; i < 13 && offset > 0; i++) {
+    if (leap > 0 && i === leap + 1 && !isLeap) {
+      --i;
+      isLeap = true;
+      temp = leapDays(year);
+    } else {
+      temp = monthDays(year, i);
+    }
+    if (isLeap && i === leap + 1) isLeap = false;
+    offset -= temp;
+  }
+
+  if (offset === 0 && leap > 0 && i === leap + 1) {
+    if (isLeap) {
+      isLeap = false;
+    } else {
+      isLeap = true;
+      --i;
+    }
+  }
+  if (offset < 0) {
+    offset += temp;
+    --i;
+  }
+
+  return { year: year, month: i, day: offset + 1, isLeap: isLeap };
+}
+
+function chineseDay(d) {
+  if (d === 10) return '初十';
+  if (d === 20) return '二十';
+  if (d === 30) return '三十';
+  if (d < 10) return '初' + CN_NUM[d];
+  if (d < 20) return '十' + CN_NUM[d - 10];
+  if (d < 30) return '廿' + CN_NUM[d - 20];
+  return '三十';
+}
+
+function chineseMonth(m, leap) {
+  var name = (m === 1) ? '正' : (m === 11 ? '十一' : (m === 12 ? '十二' : CN_NUM[m]));
+  return (leap ? '闰' : '') + name + '月';
+}
+
+function ganzhiYear(y) {
+  var g = (y - 4) % 10;
+  var z = (y - 4) % 12;
+  if (g < 0) g += 10;
+  if (z < 0) z += 12;
+  return GAN[g] + ZHI[z] + '年 · ' + ANIMALS[z];
+}
+
+function renderLunar() {
+  var d = new Date();
+  var l = solarToLunar(d.getFullYear(), d.getMonth() + 1, d.getDate());
+  setText('lunarLine', '农历' + chineseMonth(l.month, l.isLeap) + chineseDay(l.day));
+  setText('lunarYear', ganzhiYear(l.year));
+}
+
+function setText(id, value) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  if ('textContent' in el) {
+    el.textContent = value;
+  } else {
+    el.innerText = value;
+  }
+}
+
+function two(n) {
+  return (n < 10 ? '0' : '') + n;
+}
+
+function isNum(v) {
+  return typeof v === 'number' && isFinite(v);
+}
+
+function requestJson(url, ok, fail) {
+  var xhr = null;
+  var done = false;
+  try {
+    xhr = new XMLHttpRequest();
+  } catch (e) {
+    fail(e);
+    return;
+  }
+  var timer = setTimeout(function () {
+    if (done) return;
+    done = true;
+    try { xhr.abort(); } catch (e) {}
+    fail(new Error('timeout'));
+  }, 9000);
+
+  function finish(success, result) {
+    if (done) return;
+    done = true;
+    clearTimeout(timer);
+    if (success) ok(result); else fail(result);
+  }
+
+  xhr.onreadystatechange = function () {
+    if (xhr.readyState !== 4) return;
+    if (xhr.status >= 200 && xhr.status < 300) {
+      try {
+        finish(true, JSON.parse(xhr.responseText));
+      } catch (e) {
+        finish(false, e);
+      }
+    } else {
+      finish(false, xhr.status);
+    }
+  };
+
+  try {
+    xhr.open('GET', url, true);
+    xhr.setRequestHeader('Accept', 'application/json');
+    xhr.send(null);
+  } catch (e) {
+    finish(false, e);
+  }
+}
+
+function readSaved() {
+  try {
+    var raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return null;
+    var obj = JSON.parse(raw);
+    if (obj && isNum(obj.lat) && isNum(obj.lon)) return obj;
+  } catch (e) {}
+  return null;
+}
+
+function saveSaved(lat, lon, name) {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify({ lat: lat, lon: lon, name: name }));
+  } catch (e) {}
+}
+
+function updateClock_old() {
+  var d = new Date();
+  setText('datePart', d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日');
+  setText('weekdayPart', '星期' + WEEKDAYS[d.getDay()]);
+  setText('clockTime', two(d.getHours()) + ':' + two(d.getMinutes()));
+}
+
+function updateClock() {
+  var d = new Date();
+
+  // 获取 UTC 时间戳，并转换为北京时间
+  var offset = 8 * 60; // UTC+8，单位分钟
+  var local = new Date(d.getTime() + offset * 60000);
+
+  setText('datePart',
+    local.getUTCFullYear() + '年' +
+    (local.getUTCMonth() + 1) + '月' +
+    local.getUTCDate() + '日'
+  );
+
+  setText('weekdayPart',
+    '星期' + WEEKDAYS[local.getUTCDay()]
+  );
+
+  setText('clockTime',
+    two(local.getUTCHours()) + ':' +
+    two(local.getUTCMinutes())
+  );
+}
+
+function weatherText(code) {
+  code = Number(code);
+  if (code === 0) return '晴';
+  if (code === 1) return '多云';
+  if (code === 2) return '局部多云';
+  if (code === 3) return '阴';
+  if (code === 45 || code === 48) return '雾';
+  if (code === 51 || code === 53 || code === 55) return '毛毛雨';
+  if (code === 56 || code === 57) return '冻雨';
+  if (code === 61 || code === 63 || code === 65) return '雨';
+  if (code === 66 || code === 67) return '冻雨';
+  if (code === 71 || code === 73 || code === 75) return '雪';
+  if (code === 77) return '米雪';
+  if (code === 80 || code === 81 || code === 82) return '阵雨';
+  if (code === 85 || code === 86) return '阵雪';
+  if (code === 95 || code === 96 || code === 99) return '雷阵雨';
+  return '未知';
+}
+
+function shortTime(t) {
+  if (!t) return '--';
+  var parts = String(t).split('T');
+  if (parts.length > 1) return parts[1].substring(0, 5);
+  return String(t);
+}
+
+function shortDate(t) {
+  var parts = String(t).split('-');
+  if (parts.length === 3) return parts[1] + '/' + parts[2];
+  return String(t);
+}
+
+function parseDate(t) {
+  var p = String(t).split('-');
+  return new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+}
+
+function renderForecast(daily) {
+  if (!daily || !daily.time || daily.time.length < 1) return;
+  var names = ['今天', '明天', '后天'];
+  var n = Math.min(5, daily.time.length);
+  var html = '<tr>';
+  var i;
+  for (i = 0; i < n; i++) {
+    var label = (i < 3) ? names[i] : ('周' + WEEKDAYS[parseDate(daily.time[i]).getDay()]);
+    html += '<th>' + label + '</th>';
+  }
+  html += '</tr><tr>';
+  for (i = 0; i < n; i++) {
+    var hi = (daily.temperature_2m_max && isNum(daily.temperature_2m_max[i])) ? Math.round(daily.temperature_2m_max[i]) + '°' : '--';
+    var lo = (daily.temperature_2m_min && isNum(daily.temperature_2m_min[i])) ? Math.round(daily.temperature_2m_min[i]) + '°' : '--';
+    var code = (daily.weather_code && daily.weather_code[i] !== undefined) ? daily.weather_code[i] : 0;
+    html += '<td>'
+      + '<div class="fDate">' + shortDate(daily.time[i]) + '</div>'
+      + '<div>' + weatherText(code) + '</div>'
+      + '<div class="fTemp">' + hi + '<span> / ' + lo + '</span></div>'
+      + '</td>';
+  }
+  html += '</tr>';
+  document.getElementById('forecastTable').innerHTML = html;
+}
+
+function loadWeather() {
+  if (state.lat === null || state.lon === null) return;
+  if (state.weatherBusy) return;
+  state.weatherBusy = true;
+  setText('weatherError', '');
+
+  var url = 'https://api.open-meteo.com/v1/forecast'
+    + '?latitude=' + state.lat
+    + '&longitude=' + state.lon
+    + '&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m'
+    + '&daily=weather_code,temperature_2m_max,temperature_2m_min'
+    + '&forecast_days=5'
+    + '&timezone=auto';
+
+  requestJson(url, function (data) {
+    state.weatherBusy = false;
+    if (!data || !data.current) {
+      setText('weatherError', '天气数据为空');
+      return;
+    }
+    var c = data.current;
+    var temp = isNum(c.temperature_2m) ? Math.round(c.temperature_2m) + '°' : '--';
+    var feels = isNum(c.apparent_temperature) ? Math.round(c.apparent_temperature) + '°' : '--';
+    var hum = isNum(c.relative_humidity_2m) ? Math.round(c.relative_humidity_2m) + '%' : '--';
+    var wind = isNum(c.wind_speed_10m) ? Math.round(c.wind_speed_10m) + ' km/h' : '--';
+
+    setText('temp', temp);
+    setText('feels', '体感 ' + feels);
+    setText('weatherText', weatherText(c.weather_code));
+    setText('humidity', '湿度 ' + hum);
+    setText('wind', '风速 ' + wind);
+    setText('updated', '更新 ' + shortTime(c.time));
+    renderForecast(data.daily);
+  }, function () {
+    state.weatherBusy = false;
+    setText('weatherError', '天气获取失败，请检查网络或稍后重试');
+  });
+}
+
+function setLocation(lat, lon, name) {
+  state.lat = lat;
+  state.lon = lon;
+  state.name = name || '当前位置';
+  state.pending = false;
+  setText('location', state.name);
+  loadWeather();
+}
+
+function tryIpLocation() {
+  if (state.pending === false || state.lat !== null) return;
+  requestJson('https://ipwho.is/', function (data) {
+    if (data && data.success && isNum(data.latitude) && isNum(data.longitude)) {
+      var n = data.city || data.region || data.country || '当前位置';
+      setLocation(data.latitude, data.longitude, n);
+    } else {
+      tryIpFallback();
+    }
+  }, tryIpFallback);
+}
+
+function tryIpFallback() {
+  if (state.lat !== null) return;
+  requestJson('https://ipapi.co/json/', function (data) {
+    if (data && isNum(data.latitude) && isNum(data.longitude)) {
+      var n = data.city || data.region || data.country_name || '当前位置';
+      setLocation(data.latitude, data.longitude, n);
+    } else {
+      setText('location', '定位失败，请手动设置');
+    }
+  }, function () {
+    setText('location', '定位失败，请手动设置');
+  });
+}
+
+function detectLocation() {
+  if (state.pending || state.lat !== null) return;
+  state.pending = true;
+
+  var saved = readSaved();
+  if (saved) {
+    setLocation(saved.lat, saved.lon, saved.name || '手动设置');
+    return;
+  }
+
+  if (CONFIG.latitude !== null && CONFIG.longitude !== null &&
+      !isNaN(parseFloat(CONFIG.latitude)) && !isNaN(parseFloat(CONFIG.longitude))) {
+    setLocation(parseFloat(CONFIG.latitude), parseFloat(CONFIG.longitude), CONFIG.locationName || '手动设置');
+    return;
+  }
+
+  if (navigator.geolocation && navigator.geolocation.getCurrentPosition) {
+    var settled = false;
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      if (settled) return;
+      settled = true;
+      setLocation(pos.coords.latitude, pos.coords.longitude, '当前位置');
+    }, function () {
+      if (settled) return;
+      settled = true;
+      tryIpLocation();
+    }, { enableHighAccuracy: false, timeout: 8000, maximumAge: 600000 });
+
+    setTimeout(function () {
+      if (!settled && state.lat === null) {
+        settled = true;
+        tryIpLocation();
+      }
+    }, 9000);
+  } else {
+    tryIpLocation();
+  }
+}
+
+function refreshAll() {
+  updateClock();
+  renderLunar();
+  var d = new Date();
+  setText('status', '上次刷新：' + two(d.getHours()) + ':' + two(d.getMinutes()) + ':' + two(d.getSeconds()));
+  if (state.lat !== null) {
+    loadWeather();
+  } else {
+    detectLocation();
+  }
+}
+
+function cleanText(s) {
+  s = String(s || '');
+  s = s.replace(/<[^>]*>/g, ' ');
+  s = s.replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+  s = s.replace(/&#(\d+);/g, function (m, n) { return String.fromCharCode(parseInt(n, 10)); });
+  s = s.replace(/&#x([0-9a-f]+);/gi, function (m, n) { return String.fromCharCode(parseInt(n, 16)); });
+  return s.replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function newsTime(t) {
+  var parts = String(t || '').split(' ');
+  if (parts.length > 1) return parts[1].substring(0, 5);
+  return '';
+}
+
+function newsTitle(it) {
+  var raw = String(it.rich_text || it.text || '');
+  var m = raw.match(/【([^】]+)】/);
+  var text = (m && m[1]) ? m[1] : raw;
+  text = cleanText(text);
+  if (!(m && m[1])) {
+    var cut = text.search(/[。！？；]/);
+    if (cut > 0) text = text.substring(0, cut);
+  }
+  if (text.length > 60) text = text.substring(0, 60) + '…';
+  return text;
+}
+
+function renderNews(list) {
+  var html = '';
+  var count = 0;
+  for (var i = 0; i < list.length && count < 8; i++) {
+    var it = list[i] || {};
+    var text = newsTitle(it);
+    if (!text) continue;
+    var t = newsTime(it.create_time);
+    html += '<div class="newsItem">'
+      + (t ? '<span class="newsTime">' + t + '</span>' : '')
+      + '<span class="newsText">' + escapeHtml(text) + '</span>'
+      + '</div>';
+    count++;
+  }
+  if (!count) html = '<div class="newsItem">暂无资讯</div>';
+  document.getElementById('newsList').innerHTML = html;
+  var d = new Date();
+  setText('newsUpdated', '更新 ' + two(d.getHours()) + ':' + two(d.getMinutes()));
+}
+
+function loadNews() {
+  setText('newsStatus', '正在获取资讯…');
+  var old = document.getElementById('newsScript');
+  if (old && old.parentNode) old.parentNode.removeChild(old);
+
+  var finished = false;
+  var timer = null;
+  function done(ok, data) {
+    if (finished) return;
+    finished = true;
+    if (timer) clearInterval(timer);
+    var list = null;
+    try {
+      list = data.result.data.feed.list;
+    } catch (e) {}
+    if (ok && list) {
+      renderNews(list);
+      setText('newsStatus', '');
+    } else {
+      setText('newsStatus', '资讯获取失败，请稍后重试');
+    }
+  }
+
+  window.sinaNews = function (data) { done(true, data); };
+
+  var s = document.createElement('script');
+  s.id = 'newsScript';
+  s.charset = 'utf-8';
+  s.onerror = function () { done(false); };
+  s.src = NEWS_URL + '&callback=sinaNews&_=' + new Date().getTime();
+  document.body.appendChild(s);
+
+  var tries = 0;
+  timer = setInterval(function () {
+    tries++;
+    if (tries >= 24) done(false);
+  }, 500);
+}
+
+function saveLocation() {
+  var lat = parseFloat(document.getElementById('latInput').value);
+  var lon = parseFloat(document.getElementById('lonInput').value);
+  var name = document.getElementById('nameInput').value;
+  if (isNaN(lat) || isNaN(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+    setText('status', '请输入有效的经纬度');
+    return;
+  }
+  saveSaved(lat, lon, name || '手动设置');
+  document.getElementById('settings').style.display = 'none';
+  setLocation(lat, lon, name || '手动设置');
+}
+
+window.onload = function () {
+  var saved = readSaved();
+  if (saved) {
+    document.getElementById('latInput').value = saved.lat;
+    document.getElementById('lonInput').value = saved.lon;
+    document.getElementById('nameInput').value = saved.name || '';
+  } else if (CONFIG.latitude !== null) {
+    document.getElementById('latInput').value = CONFIG.latitude;
+    document.getElementById('lonInput').value = CONFIG.longitude;
+    document.getElementById('nameInput').value = CONFIG.locationName || '';
+  }
+
+  document.getElementById('settingsLink').onclick = function () {
+    var box = document.getElementById('settings');
+    box.style.display = (box.style.display === 'none') ? 'block' : 'none';
+  };
+  document.getElementById('saveBtn').onclick = saveLocation;
+
+  refreshAll();
+  loadNews();
+  setInterval(refreshAll, MINUTE);
+  setInterval(loadNews, 5 * MINUTE);
+};
+</script>
+</body>
 </html>
